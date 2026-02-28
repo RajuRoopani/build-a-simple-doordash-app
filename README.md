@@ -1,230 +1,165 @@
-# Card Shuffle App
+# 🍔 DoorDash-like Food Delivery API
 
-A beautiful, single-page card shuffle application with casino aesthetics, smooth animations, and accessible design. Shuffle a 52-card deck with the Fisher-Yates algorithm and see each card revealed with a stunning 3D flip effect.
-
-## Features
-
-- **Fisher-Yates Shuffle** — Guaranteed uniform randomness, no algorithmic bias
-- **Animated Card Reveal** — 3D flip effect with smooth entrance/exit animations
-- **Casino Green Felt Aesthetic** — Deep forest green (#1B4332) with warm gold accents, reminiscent of luxury casinos
-- **CSS-Only Card Back Pattern** — Crosshatch design on navy background (no images, no SVGs)
-- **Stats Tracking** — Real-time counters for cards drawn, cards remaining, and total shuffles
-- **Deck Depletion Tracking** — Visual display of remaining cards in the deck
-- **Reset Deck Functionality** — Instantly rebuild the deck and reset session stats
-- **Fully Responsive** — Mobile-first design with `600px` breakpoint (side-by-side desktop, stacked mobile)
-- **ARIA-Accessible** — Screen reader announcements, keyboard-operable buttons, semantic HTML, live regions
-- **No External Dependencies** — Pure vanilla HTML5, CSS3, and JavaScript (ES5 IIFE pattern). No build step, no server required.
-
-## Tech Stack
-
-- **HTML5** — Semantic markup with ARIA roles, labels, and live regions
-- **CSS3** — Custom properties, `@keyframes` animations, 3D transforms, `preserve-3d`
-- **JavaScript (ES5)** — IIFE module pattern, state machine architecture, DOM manipulation
-- **No Frameworks** — Lightweight, fast, zero dependencies
-
-## File Structure
-
-```
-index.html          Single-file app: HTML structure + <style> (casino theme, animations, responsive) + <script> (state machine, Fisher-Yates shuffle, animation orchestration)
-README.md           Project documentation (this file)
-```
-
-## How to Run
-
-1. **Open `index.html` in any modern browser:**
-   ```bash
-   # On macOS / Linux
-   open index.html
-   
-   # On Windows
-   start index.html
-   
-   # Or just double-click the file in your file manager
-   ```
-
-2. **Click "Shuffle & Draw"** to shuffle the deck and reveal a random card
-3. **Click "Reset Deck"** to rebuild the deck and reset stats
-4. **Click the deck stack itself** as a shortcut to trigger a shuffle
-
-No build step, no dependencies — just open the file and play.
-
-## Design Decisions
-
-### Color Palette
-- **Deep Casino Green** (`#1B4332`) — App background, evokes Vegas luxury
-- **Warm Gold** (`#F0C040`) — Primary button color, accents (high contrast, premium feel)
-- **Warm White** (`#FAFAF5`) — Card face background (readable, not pure white)
-- **Card Red** (`#C0392B`) — Hearts and Diamonds suit color
-- **Card Black** (`#1a1a2e`) — Spades and Clubs suit color
-- **Navy Back** (`#1a1a6e`) — Card back base with crosshatch pattern
-
-### Typography
-- **Georgia, serif** — Card content (rank, suit) — traditional, casino-like
-- **system-ui, sans-serif** — UI chrome (buttons, stats, labels) — modern, readable
-- **No external font imports** — Georgia is universally available, no FOUT risk
-
-### Card Back Pattern
-CSS-only crosshatch design (45° + -45° repeating gradients) on navy:
-```css
-repeating-linear-gradient(45deg, ...)   /* forward slash */
-repeating-linear-gradient(-45deg, ...)  /* backslash */
-background-color: #1a1a6e;              /* navy base */
-```
-No images or SVGs needed — pure CSS for instant load time.
-
-### Card Aspect Ratio
-**5:7** (standard poker card dimensions)
-- Desktop: 160px × 224px (reveal card), ~100px × 140px (deck cards)
-- Mobile: 120px × 168px (reveal card), ~80px × 112px (deck cards)
-
-### Pure CSS Animations
-- **Deck spread** — 400ms, fans cards outward via `transform: rotate()` and `translate()`
-- **Deck reassemble** — 600ms, pulls cards back together with easing
-- **Card flip** — 600ms, uses `rotateY()` with `preserve-3d` and `backface-visibility`
-- **Card entrance** — 300ms, scales and fades in
-- **Card exit** — 400ms, scales and fades out
-- **No GSAP or animation libraries** — all effects use native CSS `@keyframes` and `transition`
-
-## Accessibility
-
-### Semantic HTML
-- Proper heading hierarchy (`<h1>`, `<h2>`)
-- ARIA roles: `role="banner"`, `role="img"`, `role="region"`, `role="button"`
-- Alt text and aria-labels on all interactive elements
-
-### Screen Reader Support
-- `aria-label` on buttons: "Shuffle deck and draw a random card"
-- `aria-live="polite"` on reveal area — announces each new card drawn
-- `aria-atomic="true"` on card elements — provides full context to screen readers
-- Reveal label updates announce card rank and suit (e.g., "Ace of Spades")
-
-### Keyboard Navigation
-- All buttons are native `<button>` elements — fully keyboard operable
-- `Enter` and `Space` trigger buttons natively
-- `:focus` styles with gold outline for clear focus indicator
-- Deck stack click is keyboard-accessible via button alternative
-
-### Focus Management
-- Focus indicators visible in all states
-- Loading/disabled states clearly communicated
-- Tab order follows visual layout (left to right, top to bottom)
-
-## Browser Support
-
-Modern browsers with support for:
-- CSS custom properties (`--color-*`)
-- `transform-style: preserve-3d` (3D CSS transforms)
-- `@keyframes` animations
-- `requestAnimationFrame()` (JS animation orchestration)
-
-**Tested on:**
-- Chrome 90+
-- Firefox 88+
-- Safari 14+
-- Edge 90+
-
-## Architecture Overview
-
-### State Machine
-```
-Idle → Shuffling → Revealing → Idle
-```
-- **Idle** — Waiting for user interaction, buttons enabled
-- **Shuffling** — Deck spread/reassemble animations running, buttons disabled
-- **Revealing** — Card flip animation running, buttons disabled
-
-### Data Model
-```js
-state = {
-  current: 'idle',
-  deck: [...52 cards...],           // Shuffled in place each round
-  revealedCard: {...card object...},
-  stats: {
-    drawn: 0,     // Cards revealed this session
-    shuffles: 0   // Times shuffled this session
-  }
-}
-```
-
-### Fisher-Yates Shuffle
-Classic uniform-randomness shuffle (O(n) time, optimal):
-```js
-for (var i = deck.length - 1; i > 0; i--) {
-  var j = Math.floor(Math.random() * (i + 1));
-  // swap deck[i] and deck[j]
-}
-```
-
-### Animation Timeline
-Each "Shuffle & Draw" cycle:
-1. **0ms** — setState(shuffling), disable buttons
-2. **0–400ms** — Fan deck spread outward (`deck--spread` class)
-3. **400–700ms** — Hold spread for visual effect
-4. **700–1100ms** — Reassemble deck (`deck--reassemble` class)
-5. **1100ms** — Trigger card reveal
-6. **1100–1700ms** — Card flip + zoom into reveal area (`reveal-card--flip` class)
-7. **1700ms** — Return to idle, re-enable buttons
-
-## Responsive Design
-
-### Desktop (≥ 600px)
-- Deck and reveal area side-by-side in flexbox
-- Larger card dimensions (160×224px reveal, 100×140px deck)
-- Buttons stacked vertically in footer
-- 40px padding on stage sides
-
-### Mobile (< 600px)
-- Deck and reveal area stacked vertically
-- Smaller card dimensions (120×168px reveal, 80×112px deck)
-- Buttons full-width
-- 16px padding on stage sides
-- Single-column layout, touch-friendly tap targets
-
-## Stats Bar
-
-Located at the bottom of the app:
-- **Drawn** — How many cards have been revealed this session
-- **Remaining** — 52 minus drawn (updates after each shuffle)
-- **Shuffles** — How many times "Shuffle & Draw" has been clicked
-
-All counters reset to 0 when "Reset Deck" is clicked.
-
-## Development
-
-### Local Testing
-Simply open `index.html` in your browser. No localhost server needed.
-
-### Code Quality
-- **Strict mode** — `'use strict'` in IIFE prevents accidental global scope pollution
-- **Cross-browser compatible** — No ES6+, uses ES5 syntax for wide browser support
-- **Well-commented** — Code sections clearly marked with visual dividers
-- **No console logs** — Clean DevTools, suitable for production
-
-### Adding New Features
-The state machine and IIFE pattern make it easy to extend:
-1. Add new state enum to `STATES` object
-2. Add state transition logic in event handlers
-3. Create new animation CSS classes and `@keyframes`
-4. Wire DOM selectors and event listeners in `bindEvents()`
-
-## Known Limitations
-
-- **No persistent deck depletion** — Each "Shuffle & Draw" reshuffles all 52 cards. If true depletion (not reshuffling mid-session) is desired, the game logic would need to track a draw pile separately.
-- **No sound effects** — Pure visual experience (could add Web Audio API, but out of scope for v1)
-- **No mobile swipe gestures** — Buttons and click/tap only (could add touch events in future)
-- **No progressive Web App (PWA) support** — No service worker for offline play (could add manifest + SW for offline capability)
-
-## License
-
-Open source. Feel free to fork, modify, and use in personal or commercial projects.
-
-## Credits
-
-- **Architect** — UI/UX design spec and semantic HTML structure
-- **Senior Dev 1** — JavaScript state machine, shuffle algorithm, animation orchestration
-- **Senior Dev 2** — CSS styling, casino aesthetic, 3D transforms and animations
-- **Junior Dev 1** — README documentation
+A RESTful food delivery backend API built with **FastAPI** and **Python 3.10+**. It supports restaurant management, menu browsing, customer cart & checkout, order lifecycle tracking, and rider dispatch — all backed by fast in-memory storage (no database required).
 
 ---
 
-**Enjoy the shuffle.** 🎰
+## 🛠 Tech Stack
+
+| Component | Technology |
+|---|---|
+| Framework | [FastAPI](https://fastapi.tiangolo.com/) |
+| Language | Python 3.10+ |
+| Data Validation | [Pydantic v2](https://docs.pydantic.dev/) |
+| Server | [Uvicorn](https://www.uvicorn.org/) (ASGI) |
+| Storage | In-memory Python dicts (no DB) |
+| Testing | [pytest](https://pytest.org/) + [httpx](https://www.python-httpx.org/) |
+
+> ⚠️ **In-memory storage**: All data is held in RAM. Every time the server restarts, all restaurants, users, orders, and riders are wiped. This is intentional for simplicity — swap in a real database (e.g. PostgreSQL + SQLAlchemy) for production use.
+
+---
+
+## 📦 Installation
+
+**Prerequisites**: Python 3.10 or higher.
+
+```bash
+# 1. Clone the repository
+git clone https://github.com/<your-org>/build-a-simple-doordash-app.git
+cd build-a-simple-doordash-app
+
+# 2. (Optional but recommended) Create a virtual environment
+python -m venv .venv
+source .venv/bin/activate      # macOS / Linux
+.venv\Scripts\activate         # Windows
+
+# 3. Install dependencies
+pip install -r requirements.txt
+```
+
+---
+
+## 🚀 Running the Server
+
+```bash
+uvicorn doordash_app.main:app --reload
+```
+
+The API will be available at **http://127.0.0.1:8000**.
+
+Interactive documentation is auto-generated at:
+- **Swagger UI** → http://127.0.0.1:8000/docs
+- **ReDoc** → http://127.0.0.1:8000/redoc
+
+---
+
+## 🧪 Running Tests
+
+```bash
+pytest doordash_app/tests/
+```
+
+To run with verbose output:
+
+```bash
+pytest doordash_app/tests/ -v
+```
+
+---
+
+## 📡 API Endpoint Reference
+
+### 🏪 Restaurants
+
+| Method | Endpoint | Status | Description |
+|--------|----------|--------|-------------|
+| `POST` | `/restaurants` | 201 | Create a new restaurant |
+| `GET` | `/restaurants` | 200 | List all restaurants |
+| `GET` | `/restaurants/{restaurant_id}` | 200 / 404 | Get a restaurant with its full menu |
+| `POST` | `/restaurants/{restaurant_id}/menu` | 201 / 404 | Add a menu item to a restaurant |
+| `GET` | `/restaurants/{restaurant_id}/menu` | 200 / 404 | List all menu items for a restaurant |
+| `GET` | `/menu/search?q={query}` | 200 | Search menu items by name across all restaurants |
+
+---
+
+### 👤 Users
+
+| Method | Endpoint | Status | Description |
+|--------|----------|--------|-------------|
+| `POST` | `/users` | 201 | Register a new customer account |
+| `GET` | `/users/{user_id}` | 200 / 404 | Get a customer by ID |
+
+---
+
+### 🛒 Cart
+
+| Method | Endpoint | Status | Description |
+|--------|----------|--------|-------------|
+| `POST` | `/users/{user_id}/cart` | 201 / 400 / 404 | Add an item to the user's cart (single-restaurant constraint enforced) |
+| `GET` | `/users/{user_id}/cart` | 200 / 404 | Get the user's current cart with total price |
+| `DELETE` | `/users/{user_id}/cart/{item_id}` | 200 / 404 | Remove a specific item from the user's cart |
+
+---
+
+### 📦 Orders
+
+| Method | Endpoint | Status | Description |
+|--------|----------|--------|-------------|
+| `POST` | `/users/{user_id}/orders` | 201 / 400 / 404 | Place an order from the user's cart (cart is cleared on success) |
+| `GET` | `/users/{user_id}/orders` | 200 / 404 | List all orders for a user |
+| `GET` | `/orders/{order_id}` | 200 / 404 | Get full details of a single order |
+| `POST` | `/orders/{order_id}/assign` | 200 / 400 / 404 | Assign an available rider to an order (advances status to `preparing`) |
+| `PATCH` | `/orders/{order_id}/status` | 200 / 400 / 404 | Advance order status (`picked_up` → `delivered`) |
+
+**Order status lifecycle:**
+```
+confirmed → preparing → picked_up → delivered
+           ↑
+     (via /assign)
+```
+
+---
+
+### 🛵 Riders
+
+| Method | Endpoint | Status | Description |
+|--------|----------|--------|-------------|
+| `POST` | `/riders` | 201 | Register a new delivery rider (immediately marked available) |
+| `GET` | `/riders/available` | 200 | List all currently available riders |
+| `GET` | `/riders/{rider_id}/deliveries` | 200 / 404 | List all orders assigned to a rider |
+
+---
+
+## 📝 Business Rules
+
+- **Cart**: A user's cart may only contain items from a **single restaurant**. Adding an item from a different restaurant returns `400`.
+- **Order placement**: The cart must be non-empty. On success, the cart is automatically cleared.
+- **Rider assignment**: Only riders with `available=true` can be assigned. On assignment the rider is marked `available=false`.
+- **Order delivery**: When an order reaches `delivered` status, the assigned rider's `available` flag resets to `true`.
+- **Status transitions**: Order status must advance in sequence — skipping steps returns `400`.
+
+---
+
+## 📁 Project Structure
+
+```
+doordash_app/
+├── __init__.py
+├── main.py              # FastAPI app + router registration
+├── models.py            # Pydantic models (request + response shapes)
+├── storage.py           # In-memory data stores + CRUD helpers
+├── routers/
+│   ├── __init__.py
+│   ├── restaurants.py   # Restaurant + menu endpoints
+│   ├── users.py         # User endpoints
+│   ├── cart.py          # Cart endpoints
+│   ├── orders.py        # Order lifecycle endpoints
+│   └── riders.py        # Rider + delivery endpoints
+└── tests/
+    ├── __init__.py
+    ├── test_restaurants.py
+    ├── test_users.py
+    ├── test_cart.py
+    ├── test_orders.py
+    └── test_riders.py
+```
